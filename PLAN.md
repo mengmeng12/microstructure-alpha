@@ -1,15 +1,17 @@
-# P2 · 微观结构与执行成本
+# P2 · Market microstructure and execution costs
 
-做市商看到买单后可能先于跟随者提高报价。订单流能否预测未来 5 秒至 5 分钟的中间价？扣除执行成本后还剩多少收益？目前仅有研究设计。
+A market maker may raise the quote after a buy order before a follower can act. Can order flow forecast midquote changes over 5 seconds to 5 minutes? How much of that move remains after execution costs?
 
-## 先验证事件时间
+## Test event ordering first
 
-合成订单、成交和报价，只匹配成交前已可见的有效报价。同时间戳按序号排序，无法确定先后则标记缺失。检查陈旧或交叉报价、提前收盘和执行延迟。修改未来事件不得改变当前信号。
+Generate synthetic orders, trades and quotes. Match trades only to valid quotes visible before execution. Use sequence numbers to order events with identical timestamps. Leave ambiguous matches missing. Test stale and crossed quotes, early closes and latency. Perturbing future events must leave the current signal unchanged.
 
-## 再检验做市博弈
+## Market maker response
 
-核实逐笔成交与 NBBO 权限、覆盖、报价数量单位和时间精度。固定净买量与当前盘口，检验加入事件顺序能否胜过零预测和静态深度不平衡。按日滚动，隔离重叠标签，报告按日分块的误差差值区间。区间跨零则不主张增量。另报有效价差与延迟后净收益。零延迟仍亏损时，单靠提速无法解释。
+Verify access to trades and national best bid and offer (NBBO) data, historical coverage, quote size units and timestamp precision. Hold net buying volume and the current book fixed. Test whether event order improves on zero forecasts and static depth imbalance. Roll forward by day, purge overlapping labels and construct day-block intervals for error differences. Withhold claims of incremental value when the interval spans zero.
 
-## 交接
+Report effective spreads and returns after latency separately. If the zero-latency strategy still loses money, faster execution alone cannot explain the loss.
 
-与 P1 对齐证券键和单位。向 P5 提供 UTC 时间、交易日、方向、规模、执行频率、延迟（毫秒）与决策时可知的单边成本（bp）及 `available_at`。事后成本另表。日频应用须按执行计划重估。仅研究 2018 年前样本，缺逐笔数据时限于合成验证。
+## Handoff
+
+Align security identifiers and units with P1. Supply P5 with UTC timestamps, trading dates, side, size, execution frequency, latency in milliseconds, one-way cost estimates in bp known at the decision time and `available_at`. Store realized costs separately. Re-estimate daily costs for the intended execution schedule. Restrict historical work to pre-2018 data. Use simulations until ordered trade and quote data are available.

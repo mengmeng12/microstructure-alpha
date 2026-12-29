@@ -1,26 +1,30 @@
-# P2 · 合成报价与延迟检查
+# P2 · Synthetic quotes and execution latency
 
-2026-12-29，独立合成 v1。两个确定性单资产路径，各三档延迟，无随机数。主检查要求改变未来报价不影响已形成信号，同刻顺序未知时拒绝匹配，事件前、信号可见、订单到达和成交价格分离。任一失败即暂停。五项单元测试通过，含提前收盘、陈旧或交叉报价与交易费用。
+**2026-12-29 · Two deterministic paths, three delays per path, one asset.** The main checks require earlier signals to remain unchanged after future quotes change, reject unresolved timestamp ties and distinguish the pre-event quote, signal-time quote, arrival quote and execution price. Stop on any failure. All five tests passed, including early closes, stale or crossed quotes and fees.
 
-## 复核命令
+## Reproduce
 
-在项目根目录使用 Python 3.10 或更高版本，仅依赖标准库。
+Run from the repository root with Python 3.10 or later. Only the standard library is required.
 
 ```sh
 python -B -m unittest -v test_event_time
 python -B event_time.py
 ```
 
-## 同一笔主动买入，两种假设报价路径
+## One aggressive buy under two repricing assumptions
 
-时钟为 UTC 午夜起毫秒，单次提前收盘时段，报价最长有效 100 毫秒。事件前中价 10000 分，成交价 10001 分。若忽略序号错配到同刻更新后的中价 10001 分，买入信号便消失。成交后 10 毫秒信号可见。假设做市商在成交后 5 或 30 毫秒将中价调至 10006 分。主比较固定 30 毫秒改价，比较下单延迟 0 和 40 毫秒。
+The clock counts milliseconds from midnight UTC on a synthetic early-close day. A quote expires after 100 ms. Prices are in cents. The pre-trade midpoint is 10000 and the trade price is 10001. Ignoring sequence numbers could match the trade to the updated midpoint of 10001 at the same timestamp, erasing the buy signal.
 
-从空仓按到达卖价买一股，信号可见后第 5 秒按买价 10005 分卖出归零。中价变化从信号可见起算。净收益以买入名义为分母，报价已含价差，附加费用按每侧成交额计。各收益及费用均用 bp。
+The signal becomes visible 10 ms after the trade. The market maker moves the midpoint to 10006 after either 5 or 30 ms. The primary comparison fixes repricing at 30 ms and compares delays of 0 and 40 ms.
 
-| 改价 ms | 延迟 ms | 可见中价 | 到达中价 | 买入价 | 中价变化 | 买入有效价差 | 净 0 | 净 5 | 净 10 | 净 20 |
+Start flat, buy one share at the ask on arrival and sell at the bid of 10005 exactly 5 seconds after signal visibility. Measure midpoint changes from signal visibility and net returns relative to purchase notional. Quotes already include the spread. Apply additional fees to each side’s traded value. The four net columns show returns at one-way fees of 0, 5, 10 and 20 bp. Changes, effective spreads and returns are in bp.
+
+| Repricing (ms) | Delay (ms) | Visible mid | Arrival mid | Buy price | Mid change | Effective spread | Net 0 | Net 5 | Net 10 | Net 20 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 30 | 0、10 | 10001 | 10001 | 10002 | 5.00 | 2.00 | 3.00 | −7.00 | −17.00 | −37.01 |
+| 30 | 0, 10 | 10001 | 10001 | 10002 | 5.00 | 2.00 | 3.00 | −7.00 | −17.00 | −37.01 |
 | 30 | 40 | 10001 | 10006 | 10007 | 5.00 | 2.00 | −2.00 | −12.00 | −22.00 | −41.99 |
-| 5 | 0、10、40 | 10006 | 10006 | 10007 | 0.00 | 2.00 | −2.00 | −12.00 | −22.00 | −41.99 |
+| 5 | 0, 10, 40 | 10006 | 10006 | 10007 | 0.00 | 2.00 | −2.00 | −12.00 | −22.00 | −41.99 |
 
-慢改价下，同一方向信号的零附加费收益从约 +3 bp 降至 −2 bp。快改价下，即使下单无延迟，信号可见时价格变化也已完成。假定报价可全部成交，未建模排队和自身冲击。对手改价时间由设计指定，未估计真实预测力或博弈均衡。上述事后成交价不得直接用作 P5 事前成本或日频参数。后续须取得有序逐笔数据，固定净买量和盘口再检验时间顺序的预测增量。
+Under slow repricing, the return before additional fees falls from about +3 bp to −2 bp. Under fast repricing, the move has already finished when the signal becomes visible, even at zero order latency.
+
+The simulation assumes full execution at quoted prices and omits queueing and own-order impact. It specifies the response time and does not estimate market predictability or equilibrium behavior. Keep realized prices out of P5’s ex ante cost inputs and daily calibration. The next test needs ordered event data and must control for net buying volume and the current book.

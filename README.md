@@ -1,17 +1,18 @@
-# P2 · 订单流与交易成本
+# P2 · Market Microstructure and Execution
 
-同一笔订单的信息，在信号可见和交易执行之间还能保留多少？
+How much of a price move can a trader capture after observing an order and waiting for execution?
 
-**2026-12-29 · 合成事件**　在假设做市商 30 毫秒后改价的路径中，执行延迟从 0 增到 40 毫秒，零附加费收益从约 +3 降至 −2 bp。
+**Synthetic events · 2026-12-29**
 
-[首轮结果与复现命令](RESULTS.md) · [跨组审查](https://github.com/mengmeng12/alpha-research-inputs/blob/main/REVIEW.md)
+When the market maker repriced after 30 ms, increasing order latency from 0 to 40 ms cut the round-trip return from about +3 to −2 bp before additional fees.
 
-[研究计划](PLAN.md) · [输入契约](https://github.com/mengmeng12/alpha-research-inputs/blob/main/CONTRACT.md) · [研究协议](https://github.com/mengmeng12/alpha-research-inputs/blob/main/PROTOCOL.md) · [六组进度](https://github.com/mengmeng12/alpha-research-inputs)
+[Results and reproduction steps](RESULTS.md) · [Research plan](PLAN.md) · [Cross-project review](https://github.com/mengmeng12/alpha-research-inputs/blob/main/REVIEW.md)
 
+[Data contract](https://github.com/mengmeng12/alpha-research-inputs/blob/main/CONTRACT.md) · [Study protocol](https://github.com/mengmeng12/alpha-research-inputs/blob/main/PROTOCOL.md) · [Research hub](https://github.com/mengmeng12/alpha-research-inputs)
 
-## 本地复核
+## Run the tests
 
-本轮使用 Python 3.13.5 和标准库。无需真实订单与报价。
+We used Python 3.13.5 and the standard library. The experiment uses only synthetic orders and quotes.
 
 ```sh
 python -B -m unittest discover -v
